@@ -1,58 +1,101 @@
-# Docker Compose — SonicForge
-# Full containerization implemented in Step 9.
-# This file is a placeholder with the planned service layout.
-
-version: "3.9"
+name: sonicforge
 
 services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
-    ports:
-      - "6379:6379"
+    command: ["redis-server", "--appendonly", "yes"]
     volumes:
       - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
   api:
     build:
       context: ..
       dockerfile: infra/Dockerfile.api
+      args:
+        INSTALL_AI: ${INSTALL_AI:-false}
     restart: unless-stopped
+    environment:
+      APP_ENV: production
+      APP_HOST: 0.0.0.0
+      APP_PORT: 8000
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: sqlite+aiosqlite:////data/sonicforge.db
+      PROJECTS_ROOT: /projects
+      MODELS_CACHE_DIR: /models
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      HUGGINGFACE_API_KEY: ${HUGGINGFACE_API_KEY:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:5173"]}
     ports:
-      - "8000:8000"
-    env_file:
-      - ../apps/api/.env
+      - "${API_PORT:-8000}:8000"
     volumes:
       - projects_data:/projects
       - models_cache:/models
+      - database_data:/data
     depends_on:
-      - redis
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
 
   worker:
     build:
       context: ..
       dockerfile: infra/Dockerfile.api
-    command: celery -A sonicforge.jobs.celery_app worker --loglevel=info --concurrency=1
+      args:
+        INSTALL_AI: ${INSTALL_AI:-false}
     restart: unless-stopped
-    env_file:
-      - ../apps/api/.env
+    command: ["celery", "-A", "sonicforge.jobs.celery_app", "worker", "--loglevel=info", "--concurrency=1"]
+    environment:
+      APP_ENV: production
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: sqlite+aiosqlite:////data/sonicforge.db
+      PROJECTS_ROOT: /projects
+      MODELS_CACHE_DIR: /models
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      HUGGINGFACE_API_KEY: ${HUGGINGFACE_API_KEY:-}
     volumes:
       - projects_data:/projects
       - models_cache:/models
+      - database_data:/data
     depends_on:
-      - redis
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_healthy
 
   web:
     build:
       context: ..
       dockerfile: infra/Dockerfile.web
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
     restart: unless-stopped
     ports:
-      - "5173:80"
+      - "${WEB_PORT:-5173}:80"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
 
 volumes:
   redis_data:
   projects_data:
   models_cache:
+  database_data:

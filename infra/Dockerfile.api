@@ -1,23 +1,29 @@
-# Dockerfile.api — SonicForge Backend
-# Full implementation in Step 9.
-
 FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    UV_LINK_MODE=copy \
+    PATH="/app/.venv/bin:$PATH" \
+    PYTHONPATH="/app"
 
 WORKDIR /app
 
-# Install system deps
-RUN apt-get update && apt-get install -y ffmpeg && rm -rf /var/lib/apt/lists/*
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg libsndfile1 \
+    && rm -rf /var/lib/apt/lists/*
 
-# Install uv
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /bin/uv
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+COPY apps/api/pyproject.toml apps/api/uv.lock ./
 
-# Copy and install Python deps
-COPY apps/api/pyproject.toml .
-RUN uv sync --no-dev
+ARG INSTALL_AI=false
+RUN if [ "$INSTALL_AI" = "true" ]; then \
+      uv sync --locked --no-dev --extra ai --no-install-project; \
+    else \
+      uv sync --locked --no-dev --no-install-project; \
+    fi
 
-# Copy application
-COPY apps/api/ .
+COPY apps/api/sonicforge ./sonicforge
 
 EXPOSE 8000
 
-CMD ["uv", "run", "uvicorn", "sonicforge.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "sonicforge.main:app", "--host", "0.0.0.0", "--port", "8000"]

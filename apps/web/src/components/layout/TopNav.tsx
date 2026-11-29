@@ -1,9 +1,12 @@
 import { Link, useLocation } from 'react-router-dom'
 import { Music2, Settings, LayoutDashboard } from 'lucide-react'
 import { clsx } from 'clsx'
+import { useProjectStore } from '@/stores/projectStore'
+import { ExportDialog } from '@/components/layout/ExportDialog'
 
 export function TopNav() {
   const location = useLocation()
+  const activeProject = useProjectStore((state) => state.activeProject)
 
   return (
     <header className="h-12 bg-surface-raised border-b border-white/5 flex items-center px-4 shrink-0 z-50">
@@ -17,6 +20,9 @@ export function TopNav() {
       </nav>
 
       <div className="flex items-center gap-2">
+        {activeProject && location.pathname.startsWith('/workspace/') && (
+          <ExportDialog project={activeProject} />
+        )}
         <Link
           to="/settings"
           className={clsx(

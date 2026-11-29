@@ -33,9 +33,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Explicit external-provider disclosure for remote generation
 - Generation job history, SSE progress subscriptions, cancel/retry controls, and automatic timeline insertion
 - Per-track mixing, master volume, clip fades, clip volume, and basic volume envelopes
+- Real multitrack WAV/MP3/FLAC/OGG export with progress and downloadable output
+- Production Docker Compose deployment with persistent project, model, database, and Redis volumes
+- Verified production container build, service startup, persistent project storage, and audio import-to-export workflow
 
 ### Fixed
 - Queue dispatch failures no longer leave generation jobs permanently queued
+- Docker build context no longer excludes the backend models package
+- Audio import uses the shared upload-size limit without runtime attribute errors
 
 ---
 

@@ -64,6 +64,16 @@
 - Added job workflow tests for dispatch failure, cancellation, and retry.
 - Verification: 21 backend tests passed; frontend typecheck passed; frontend production build passed.
 
+### 2026-11-29 — Step 9: Export and Self-Hosting (verified)
+- Replaced the silent export placeholder with timeline-aware multitrack mixdown from persisted track and clip data.
+- Applied beat-based clip placement, trims, clip fades and volume envelopes, track volume/pan/mute/solo, and project master volume.
+- Added WAV, MP3, FLAC, and OGG output with configurable sample rate and supported bit depth.
+- Added asynchronous export status/progress, failure reporting, safe download endpoint, and an export settings dialog.
+- Added production API/web Dockerfiles, Nginx SPA fallback, Compose API/worker/Redis/web services, and persistent database/project/model volumes.
+- Added optional AI dependency image build setting and deployment guidance; local development scripts remain unchanged.
+- Fixed Docker context filtering so the backend SQLAlchemy `models` package is included in the API image, and fixed audio uploads to read the shared size limit correctly.
+- Verification: 35 backend tests passed; frontend typecheck/build, Compose configuration, and all Docker image builds passed. All Compose services started; API/Redis reported healthy and web/API HTTP checks passed. Project data survived API restart; container import-to-WAV-export/download passed and `ffprobe` confirmed `pcm_s16le`, 44100 Hz, 16-bit. Temporary smoke-test projects and files were removed.
+
 ### 2026-11-29 — Step 8: Advanced Production Tools
 - Added persisted project master volume and SQLite migration support.
 - Added clip fade-in/fade-out, clip volume, and basic volume-envelope data to project persistence.

@@ -194,6 +194,12 @@ Frontend receives SSE → updates job card → clip auto-added to timeline
 - Clip volume, fade-in, fade-out, and envelope points affect scheduled playback.
 - Mixer edits update persisted project/track data and the live audio graph.
 
+## Export and Deployment
+
+- Export reads persisted project and track rows, resolves source assets within the project, and renders new files under `assets/rendered/`.
+- Export jobs report progress and errors and expose a project-scoped download endpoint.
+- Docker Compose runs the API, worker, Redis, and built frontend with named volumes for SQLite, project files, models, and Redis state.
+
 ---
 
 ## Security Model

@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from sonicforge.database import get_session
 from sonicforge.models.project import ProjectModel
-from sonicforge.services.audio_service import AudioService
+from sonicforge.services.audio_service import MAX_FILE_SIZE_MB, AudioService
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -36,7 +36,7 @@ async def import_audio(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No filename provided")
 
     total_size = 0
-    max_size = audio_service.MAX_FILE_SIZE_MB * 1024 * 1024
+    max_size = MAX_FILE_SIZE_MB * 1024 * 1024
     dest_path = audio_service.get_import_path(project_id, file.filename)
     dest_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -50,7 +50,7 @@ async def import_audio(
             while chunk := await file.read(1024 * 1024):
                 total_size += len(chunk)
                 if total_size > max_size:
-                    raise ValueError(f"File too large. Maximum size: {audio_service.MAX_FILE_SIZE_MB}MB")
+                    raise ValueError(f"File too large. Maximum size: {MAX_FILE_SIZE_MB}MB")
                 await f.write(chunk)
     except ValueError as e:
         dest_path.unlink(missing_ok=True)

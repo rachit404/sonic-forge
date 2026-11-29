@@ -1,6 +1,6 @@
 # SonicForge — Development Plan
 
-> **Last Updated:** 2026-11-19
+> **Last Updated:** 2026-11-29
 
 ---
 
@@ -16,7 +16,7 @@
 | 6 | AI Model Integration | ✅ Verified | ✅ | 2026-11-29 | 2026-11-29 |
 | 7 | AI Music Generation | ✅ Verified | ✅ | 2026-11-29 | 2026-11-29 |
 | 8 | Advanced Production Tools | ✅ Verified | ✅ | 2026-11-29 | 2026-11-29 |
-| 9 | Export & Self-Hosting | ⏳ Pending | — | — | — |
+| 9 | Export & Self-Hosting | ✅ Verified | ✅ | 2026-11-29 | 2026-11-29 |
 | 10 | V1 Completion & Verification | ⏳ Pending | — | — | — |
 
 ---
@@ -120,7 +120,7 @@
 
 ---
 
-### Step 9 — Export & Self-Hosting ⏳
+### Step 9 — Export & Self-Hosting ✅
 **Deliverables:**
 - Export modal (format, sample rate, bit depth)
 - FFmpeg mixdown rendering
@@ -128,6 +128,7 @@
 - Docker Compose setup (API + Web + Redis)
 - Dockerfile.api and Dockerfile.web
 - Production build scripts
+- Docker build and Compose runtime smoke tests
 
 ---
 

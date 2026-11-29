@@ -63,6 +63,12 @@ export const generationApi = {
 export const exportApi = {
   export: (projectId: string, options: { format: string; sample_rate?: number; bit_depth?: number }) =>
     apiClient.post(`/projects/${projectId}/export`, options),
+  getStatus: (projectId: string, jobId: string) =>
+    apiClient.get(`/projects/${projectId}/exports/${jobId}`),
+  download: (projectId: string, jobId: string) =>
+    apiClient.get(`/projects/${projectId}/exports/${jobId}/download`, {
+      responseType: 'blob',
+    }),
 }
 
 export const healthApi = {

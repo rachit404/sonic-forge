@@ -1,0 +1,15 @@
+.git
+.venv
+**/.venv
+node_modules
+**/node_modules
+**/dist
+**/__pycache__
+**/.pytest_cache
+**/*.py[cod]
+**/*.db
+**/*.sqlite*
+**/.env
+**/.env.*
+!.env.example
+**/sonicforge-projects

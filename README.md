@@ -56,13 +56,18 @@ sonic-forge/
 ├── apps/
 │   ├── web/          # React + TypeScript frontend
 │   └── api/          # Python FastAPI backend
-├── infra/            # Docker Compose (Step 9)
+├── infra/            # Docker Compose and production containers
 ├── docs/             # Architecture and API docs
 ├── scripts/          # Dev and setup scripts
 └── .antigravity/     # Agent coordination files
 ```
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full architecture guide.
+
+## Self-hosting with Docker
+
+See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for Docker Compose setup,
+persistent storage, configuration, and optional local AI dependencies.
 
 ---
 
@@ -74,6 +79,7 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full architecture gui
 | [TECH_STACK.md](docs/TECH_STACK.md) | Technology choices and rationale |
 | [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) | 10-milestone roadmap and status |
 | [CHANGELOG.md](CHANGELOG.md) | Version history |
+| [DEPLOYMENT.md](docs/DEPLOYMENT.md) | Docker self-hosting and production configuration |
 | [.env.example](.env.example) | All environment variables documented |
 
 ---
