@@ -34,6 +34,8 @@ def _format_clip(c: dict[str, Any]) -> dict[str, Any]:
         "fadeOut": float(c.get("fadeOut") if c.get("fadeOut") is not None else c.get("fade_out", 0)),
         "fade_out": float(c.get("fade_out") if c.get("fade_out") is not None else c.get("fadeOut", 0)),
         "volume": float(c.get("volume", 1.0)),
+        "volumeEnvelope": c.get("volumeEnvelope") or c.get("volume_envelope") or [],
+        "volume_envelope": c.get("volume_envelope") or c.get("volumeEnvelope") or [],
         "peaks": c.get("peaks") or [],
     }
 
@@ -92,6 +94,8 @@ class ProjectService:
             project.name = req.name
         if req.bpm is not None:
             project.bpm = req.bpm
+        if req.master_volume is not None:
+            project.master_volume = req.master_volume
         await self.session.commit()
         await self.session.refresh(project)
 
@@ -108,6 +112,7 @@ class ProjectService:
             return False
         await self.session.delete(project)
         await self.session.commit()
+        self.storage.delete_project_dir(project_id)
         return True
 
     async def _get_tracks_for_project(self, project_id: str) -> list[TrackModel]:
@@ -123,6 +128,8 @@ class ProjectService:
             "id": project.id,
             "name": project.name,
             "bpm": project.bpm,
+            "masterVolume": project.master_volume,
+            "master_volume": project.master_volume,
             "timeSignature": [project.time_signature_num, project.time_signature_den],
             "time_signature": [project.time_signature_num, project.time_signature_den],
             "createdAt": project.created_at.isoformat() if project.created_at else datetime.utcnow().isoformat(),
@@ -144,10 +151,16 @@ class ProjectService:
 
     def _write_project_file(self, project: ProjectModel, tracks: list[TrackModel]) -> None:
         """Write human-readable project.json non-destructively in project root."""
-        try:
-            root = self.storage.get_project_root(project.id)
-            project_json_path = root / "project.json"
-            project_data = self._to_dict(project, tracks)
-            project_json_path.write_text(json.dumps(project_data, indent=2), encoding="utf-8")
-        except Exception:
-            pass
+        root = self.storage.get_project_root(project.id)
+        root.mkdir(parents=True, exist_ok=True)
+        project_json_path = root / "project.json"
+        project_data = self._to_dict(project, tracks)
+        project_json_path.write_text(json.dumps(project_data, indent=2), encoding="utf-8")
+
+    async def sync_project_file(self, project_id: str) -> None:
+        project = await self.get_project(project_id)
+        if not project:
+            return
+        root = self.storage.get_project_root(project_id)
+        root.mkdir(parents=True, exist_ok=True)
+        (root / "project.json").write_text(json.dumps(project, indent=2), encoding="utf-8")

@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sonicforge.database import get_session
 from sonicforge.models.track import TrackModel
 from sonicforge.schemas.project import ClipSchema, TrackSchema
+from sonicforge.services.project_service import ProjectService
 
 router = APIRouter()
 
@@ -60,6 +61,8 @@ def _format_track(track: TrackModel) -> dict[str, Any]:
             "fade_out": float(c.get("fade_out") if c.get("fade_out") is not None else c.get("fadeOut", 0)),
             "fadeOut": float(c.get("fadeOut") if c.get("fadeOut") is not None else c.get("fade_out", 0)),
             "volume": float(c.get("volume", 1.0)),
+            "volumeEnvelope": c.get("volumeEnvelope") or c.get("volume_envelope") or [],
+            "volume_envelope": c.get("volume_envelope") or c.get("volumeEnvelope") or [],
             "peaks": c.get("peaks") or [],
         })
 
@@ -98,6 +101,7 @@ async def create_track(
     session.add(track)
     await session.commit()
     await session.refresh(track)
+    await ProjectService(session).sync_project_file(project_id)
 
     return _format_track(track)
 
@@ -150,12 +154,15 @@ async def update_track(
                 "fade_out": float(c.get("fade_out") if c.get("fade_out") is not None else c.get("fadeOut", 0)),
                 "fadeOut": float(c.get("fadeOut") if c.get("fadeOut") is not None else c.get("fade_out", 0)),
                 "volume": float(c.get("volume", 1.0)),
+                "volumeEnvelope": c.get("volumeEnvelope") or c.get("volume_envelope") or [],
+                "volume_envelope": c.get("volume_envelope") or c.get("volumeEnvelope") or [],
                 "peaks": c.get("peaks") or [],
             })
         track.clips = normalized
 
     await session.commit()
     await session.refresh(track)
+    await ProjectService(session).sync_project_file(project_id)
     return _format_track(track)
 
 
@@ -173,3 +180,4 @@ async def delete_track(
         raise HTTPException(status_code=404, detail="Track not found")
     await session.delete(track)
     await session.commit()
+    await ProjectService(session).sync_project_file(project_id)

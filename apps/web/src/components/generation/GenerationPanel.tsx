@@ -1,30 +1,82 @@
-import { useState, useEffect } from 'react'
-import { Sparkles, Loader2, CheckCircle, XCircle, Clock, Plus } from 'lucide-react'
+import { useState, useEffect, useRef } from 'react'
+import { Sparkles, Loader2, CheckCircle, XCircle, Clock, Plus, Ban, RefreshCcw } from 'lucide-react'
 import { useGenerationStore } from '@/stores/generationStore'
 import { useProjectStore } from '@/stores/projectStore'
 import { generationApi, audioApi } from '@/services/api'
+import { subscribeToJobProgress } from '@/services/sse'
 import type { GenerationJob, Provider, Clip } from '@/types'
 
 export function GenerationPanel({ projectId }: { projectId: string }) {
-  const { jobs, providers, addJob, setProviders, selectedProviderId, setSelectedProvider } =
+  const { jobs, providers, addJob, updateJob, setJobs, setProviders, selectedProviderId, setSelectedProvider } =
     useGenerationStore()
   const { activeProject, addClipToTrack } = useProjectStore()
   const [prompt, setPrompt] = useState('')
   const [duration, setDuration] = useState(10)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [actionError, setActionError] = useState('')
+  const autoAddedJobsRef = useRef<Set<string>>(new Set())
+
+  const normalizeProvider = (raw: Record<string, unknown>): Provider => ({
+    id: String(raw.id),
+    displayName: String(raw.displayName ?? raw.display_name ?? raw.id),
+    isAvailable: Boolean(raw.isAvailable ?? raw.is_available),
+    isLocal: Boolean(raw.isLocal ?? raw.is_local),
+    capabilities: {
+      maxDurationSeconds: Number((raw.capabilities as Record<string, unknown>)?.maxDurationSeconds ??
+        (raw.capabilities as Record<string, unknown>)?.max_duration_seconds ?? 30),
+      supportsPrompt: Boolean((raw.capabilities as Record<string, unknown>)?.supportsPrompt ??
+        (raw.capabilities as Record<string, unknown>)?.supports_prompt),
+      supportsAudioInput: Boolean((raw.capabilities as Record<string, unknown>)?.supportsAudioInput ??
+        (raw.capabilities as Record<string, unknown>)?.supports_audio_input),
+      typicalCpuMinutes: Number((raw.capabilities as Record<string, unknown>)?.typicalCpuMinutes ??
+        (raw.capabilities as Record<string, unknown>)?.typical_cpu_minutes ?? 3),
+    },
+  })
+
+  const normalizeJob = (raw: Record<string, unknown>): GenerationJob => ({
+    id: String(raw.id),
+    prompt: String(raw.prompt),
+    providerId: String(raw.providerId ?? raw.provider_id),
+    status: String(raw.status) as GenerationJob['status'],
+    progress: Number(raw.progress ?? 0),
+    resultPath: raw.resultPath != null ? String(raw.resultPath) :
+      raw.result_path != null ? String(raw.result_path) : undefined,
+    error: raw.error != null ? String(raw.error) : undefined,
+    createdAt: String(raw.createdAt ?? raw.created_at),
+  })
 
   useEffect(() => {
     generationApi
       .getProviders()
       .then((res) => {
-        const providers = res.data as Provider[]
-        setProviders(providers)
-        if (providers.length > 0 && !selectedProviderId) {
-          setSelectedProvider(providers[0].id)
+        const normalizedProviders = (res.data as Record<string, unknown>[]).map(normalizeProvider)
+        setProviders(normalizedProviders)
+        const available = normalizedProviders.find((provider) => provider.isAvailable)
+        if (available && !selectedProviderId) {
+          setSelectedProvider(available.id)
         }
       })
       .catch(() => setProviders([]))
-  }, [setProviders, setSelectedProvider, selectedProviderId])
+    generationApi.listJobs(projectId)
+      .then((res) => setJobs((res.data as Record<string, unknown>[]).map(normalizeJob)))
+      .catch(() => setJobs([]))
+  }, [projectId, setJobs, setProviders, setSelectedProvider, selectedProviderId])
+
+  useEffect(() => {
+    const unsubscribers = jobs
+      .filter((job) => job.status === 'queued' || job.status === 'running')
+      .map((job) => subscribeToJobProgress(
+        job.id,
+        (data) => updateJob(job.id, normalizeJob({
+          id: job.id,
+          prompt: job.prompt,
+          provider_id: job.providerId,
+          created_at: job.createdAt,
+          ...data,
+        })),
+      ))
+    return () => unsubscribers.forEach((unsubscribe) => unsubscribe())
+  }, [jobs, updateJob])
 
   const handleGenerate = async () => {
     if (!prompt.trim() || !selectedProviderId) return
@@ -36,10 +88,10 @@ export function GenerationPanel({ projectId }: { projectId: string }) {
         provider_id: selectedProviderId,
         duration_seconds: duration,
       })
-      addJob(res.data as GenerationJob)
+      addJob(normalizeJob(res.data as Record<string, unknown>))
       setPrompt('')
     } catch (err) {
-      console.error('Failed to start generation:', err)
+      setActionError(`Failed to start generation: ${String(err)}`)
     } finally {
       setIsSubmitting(false)
     }
@@ -57,7 +109,15 @@ export function GenerationPanel({ projectId }: { projectId: string }) {
       // fallback to empty peaks
     }
 
-    const durationBeats = Math.max(1, Math.round(10 * (activeProject.bpm / 60)))
+    let durationSeconds = 10
+    try {
+      const metadataRes = await audioApi.getWaveform(projectId, job.resultPath)
+      const data = metadataRes.data as { duration_seconds?: number }
+      durationSeconds = data.duration_seconds ?? durationSeconds
+    } catch {
+      // Keep the requested/default duration if metadata is unavailable.
+    }
+    const durationBeats = Math.max(1, Math.round(durationSeconds * (activeProject.bpm / 60)))
     const newClip: Clip = {
       id: crypto.randomUUID(),
       name: job.prompt.slice(0, 24),
@@ -74,6 +134,17 @@ export function GenerationPanel({ projectId }: { projectId: string }) {
 
     addClipToTrack(targetTrack.id, newClip)
   }
+
+  useEffect(() => {
+    if (!activeProject || activeProject.tracks.length === 0) return
+    jobs
+      .filter((job) => job.status === 'done' && job.resultPath)
+      .forEach((job) => {
+        if (autoAddedJobsRef.current.has(job.id)) return
+        autoAddedJobsRef.current.add(job.id)
+        void handleAddToTimeline(job)
+      })
+  }, [jobs, activeProject])
 
   return (
     <div className="h-full flex flex-col bg-surface p-6 overflow-y-auto">
@@ -113,8 +184,9 @@ export function GenerationPanel({ projectId }: { projectId: string }) {
               className="flex-1 bg-surface border border-white/10 rounded px-2 py-1 text-white text-sm focus:outline-none focus:border-accent"
             >
               {providers.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.displayName} {p.isLocal ? '(local)' : '(API)'}
+                <option key={p.id} value={p.id} disabled={!p.isAvailable}>
+                  {p.displayName} {p.isLocal ? '(local)' : '(External API)'}
+                  {!p.isAvailable ? ' — unavailable' : ''}
                 </option>
               ))}
               {providers.length === 0 && (
@@ -138,6 +210,11 @@ export function GenerationPanel({ projectId }: { projectId: string }) {
             ⚠ Local inference on CPU may take 2–5 minutes. You can continue working while it runs.
           </p>
         )}
+        {providers.find((p) => p.id === selectedProviderId)?.isLocal === false && (
+          <p className="text-xs text-yellow-500/80 mt-2">
+            External provider: your prompt will be sent to Hugging Face. Review the API key setting before use.
+          </p>
+        )}
       </div>
 
       {jobs.length > 0 && (
@@ -149,11 +226,28 @@ export function GenerationPanel({ projectId }: { projectId: string }) {
                 key={job.id}
                 job={job}
                 onAddToTimeline={() => handleAddToTimeline(job)}
+                onCancel={async () => {
+                  try {
+                    const res = await generationApi.cancelJob(job.id)
+                    updateJob(job.id, normalizeJob(res.data as Record<string, unknown>))
+                  } catch (err) {
+                    setActionError(`Could not cancel job: ${String(err)}`)
+                  }
+                }}
+                onRetry={async () => {
+                  try {
+                    const res = await generationApi.retryJob(job.id)
+                    updateJob(job.id, normalizeJob(res.data as Record<string, unknown>))
+                  } catch (err) {
+                    setActionError(`Could not retry job: ${String(err)}`)
+                  }
+                }}
               />
             ))}
           </div>
         </div>
       )}
+      {actionError && <p className="text-sm text-red-400 mt-3">{actionError}</p>}
     </div>
   )
 }
@@ -161,15 +255,20 @@ export function GenerationPanel({ projectId }: { projectId: string }) {
 function JobCard({
   job,
   onAddToTimeline,
+  onCancel,
+  onRetry,
 }: {
   job: GenerationJob
   onAddToTimeline: () => void
+  onCancel: () => void
+  onRetry: () => void
 }) {
   const icon = {
     queued: <Clock size={14} className="text-gray-400" />,
     running: <Loader2 size={14} className="animate-spin text-accent" />,
     done: <CheckCircle size={14} className="text-green-400" />,
     failed: <XCircle size={14} className="text-red-400" />,
+    cancelled: <Ban size={14} className="text-gray-400" />,
   }[job.status]
 
   return (
@@ -196,6 +295,24 @@ function JobCard({
         >
           <Plus size={12} />
           Add to Track
+        </button>
+      )}
+      {(job.status === 'queued' || job.status === 'running') && (
+        <button
+          onClick={onCancel}
+          className="flex items-center gap-1 text-xs text-gray-400 hover:text-red-400"
+        >
+          <Ban size={12} />
+          Cancel
+        </button>
+      )}
+      {(job.status === 'failed' || job.status === 'cancelled') && (
+        <button
+          onClick={onRetry}
+          className="flex items-center gap-1 text-xs text-accent hover:text-white"
+        >
+          <RefreshCcw size={12} />
+          Retry
         </button>
       )}
     </div>

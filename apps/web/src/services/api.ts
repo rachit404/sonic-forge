@@ -12,7 +12,7 @@ export const projectsApi = {
   list: () => apiClient.get('/projects'),
   get: (id: string) => apiClient.get(`/projects/${id}`),
   create: (data: { name: string; bpm?: number }) => apiClient.post('/projects', data),
-  update: (id: string, data: Partial<{ name: string; bpm: number }>) =>
+  update: (id: string, data: Partial<{ name: string; bpm: number; master_volume: number }>) =>
     apiClient.patch(`/projects/${id}`, data),
   delete: (id: string) => apiClient.delete(`/projects/${id}`),
 }
@@ -40,10 +40,24 @@ export const audioApi = {
 
 export const generationApi = {
   getProviders: () => apiClient.get('/generation/providers'),
+  getModels: () => apiClient.get('/generation/models'),
+  getModel: (providerId: string) => apiClient.get(`/generation/models/${providerId}`),
+  installModel: (providerId: string) =>
+    apiClient.post(`/generation/models/${providerId}/install`),
+  retryModel: (providerId: string) =>
+    apiClient.post(`/generation/models/${providerId}/retry`),
+  getSettings: () => apiClient.get('/generation/settings'),
+  updateSettings: (data: {
+    projects_root?: string
+    models_cache_dir?: string
+    huggingface_api_key?: string
+  }) => apiClient.patch('/generation/settings', data),
   createJob: (data: { project_id: string; prompt: string; provider_id: string; duration_seconds?: number }) =>
     apiClient.post('/generation/jobs', data),
   getJob: (jobId: string) => apiClient.get(`/generation/jobs/${jobId}`),
   listJobs: (projectId: string) => apiClient.get('/generation/jobs', { params: { project_id: projectId } }),
+  cancelJob: (jobId: string) => apiClient.post(`/generation/jobs/${jobId}/cancel`),
+  retryJob: (jobId: string) => apiClient.post(`/generation/jobs/${jobId}/retry`),
 }
 
 export const exportApi = {

@@ -1,6 +1,6 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Plus, Music, Clock } from 'lucide-react'
+import { Plus, Music, Clock, Trash2, Undo2 } from 'lucide-react'
 import { useProjectStore } from '@/stores/projectStore'
 import { projectsApi } from '@/services/api'
 import type { Project } from '@/types'
@@ -8,6 +8,8 @@ import type { Project } from '@/types'
 export function Dashboard() {
   const navigate = useNavigate()
   const { projects, setProjects, isLoading, setLoading, setError } = useProjectStore()
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null)
+  const deleteTimerRef = useRef<number | null>(null)
 
   useEffect(() => {
     setLoading(true)
@@ -26,6 +28,40 @@ export function Dashboard() {
       setError(String(err))
     }
   }
+
+  const requestDeleteProject = (project: Project) => {
+    if (deleteTimerRef.current !== null) {
+      window.clearTimeout(deleteTimerRef.current)
+    }
+    setPendingDelete({ id: project.id, name: project.name })
+    deleteTimerRef.current = window.setTimeout(async () => {
+      try {
+        await projectsApi.delete(project.id)
+        setProjects(useProjectStore.getState().projects.filter((item) => item.id !== project.id))
+      } catch (err) {
+        setError(String(err))
+      } finally {
+        setPendingDelete(null)
+        deleteTimerRef.current = null
+      }
+    }, 10_000)
+  }
+
+  const undoDelete = () => {
+    if (deleteTimerRef.current !== null) {
+      window.clearTimeout(deleteTimerRef.current)
+      deleteTimerRef.current = null
+    }
+    setPendingDelete(null)
+  }
+
+  useEffect(() => {
+    return () => {
+      if (deleteTimerRef.current !== null) {
+        window.clearTimeout(deleteTimerRef.current)
+      }
+    }
+  }, [])
 
   return (
     <div className="h-full bg-surface p-8 overflow-y-auto">
@@ -74,8 +110,23 @@ export function Dashboard() {
                 key={project.id}
                 project={project}
                 onClick={() => navigate(`/workspace/${project.id}`)}
+                onDelete={() => requestDeleteProject(project)}
               />
             ))}
+          </div>
+        )}
+        {pendingDelete && (
+          <div className="fixed bottom-6 right-6 z-50 flex items-center gap-4 bg-surface-raised border border-white/10 rounded-xl px-4 py-3 shadow-xl">
+            <span className="text-sm text-gray-300">
+              Deleting <strong className="text-white">{pendingDelete.name}</strong>
+            </span>
+            <button
+              onClick={undoDelete}
+              className="flex items-center gap-1.5 text-sm text-accent hover:text-white"
+            >
+              <Undo2 size={14} />
+              Undo
+            </button>
           </div>
         )}
       </div>
@@ -83,13 +134,18 @@ export function Dashboard() {
   )
 }
 
-function ProjectCard({ project, onClick }: { project: Project; onClick: () => void }) {
+function ProjectCard({ project, onClick, onDelete }: { project: Project; onClick: () => void; onDelete: () => void }) {
   const updatedAt = new Date(project.updatedAt).toLocaleDateString()
   return (
-    <button
-      onClick={onClick}
-      className="bg-surface-raised border border-white/5 rounded-xl p-5 text-left hover:border-accent/40 hover:bg-surface-overlay transition-all group"
-    >
+    <div className="relative bg-surface-raised border border-white/5 rounded-xl p-5 hover:border-accent/40 hover:bg-surface-overlay transition-all group">
+      <button
+        onClick={onDelete}
+        className="absolute top-3 right-3 p-1.5 text-gray-600 opacity-0 group-hover:opacity-100 hover:text-red-400 hover:bg-white/5 rounded transition-all"
+        title="Delete Project"
+      >
+        <Trash2 size={14} />
+      </button>
+      <button onClick={onClick} className="w-full text-left">
       <div className="h-16 bg-surface-overlay rounded-lg mb-4 flex items-center justify-center group-hover:bg-accent/10 transition-colors">
         <Music size={24} className="text-gray-600 group-hover:text-accent transition-colors" />
       </div>
@@ -101,6 +157,7 @@ function ProjectCard({ project, onClick }: { project: Project; onClick: () => vo
         <Clock size={12} />
         <span>{updatedAt}</span>
       </div>
-    </button>
+      </button>
+    </div>
   )
 }

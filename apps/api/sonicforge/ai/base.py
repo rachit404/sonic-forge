@@ -22,6 +22,15 @@ class GenerationRequest:
     output_path: str
 
 
+@dataclass
+class ProviderModelMetadata:
+    model_id: str
+    estimated_size_gb: float
+    minimum_ram_gb: float
+    minimum_disk_gb: float
+    license_name: str
+
+
 class MusicGenerationProvider(ABC):
     """Every AI provider must implement this interface."""
 
@@ -38,6 +47,9 @@ class MusicGenerationProvider(ABC):
     @property
     def is_local(self) -> bool:
         return True
+
+    def get_model_metadata(self) -> ProviderModelMetadata | None:
+        return None
 
     @abstractmethod
     def is_available(self) -> bool:

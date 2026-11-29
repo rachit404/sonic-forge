@@ -8,7 +8,12 @@ from pathlib import Path
 
 import httpx
 
-from sonicforge.ai.base import GenerationRequest, MusicGenerationProvider, ProviderCapabilities
+from sonicforge.ai.base import (
+    GenerationRequest,
+    MusicGenerationProvider,
+    ProviderCapabilities,
+    ProviderModelMetadata,
+)
 from sonicforge.config import settings
 
 logger = logging.getLogger(__name__)
@@ -38,6 +43,15 @@ class HuggingFaceAPIProvider(MusicGenerationProvider):
             supports_prompt=True,
             supports_audio_input=False,
             typical_cpu_minutes=0.5,
+        )
+
+    def get_model_metadata(self) -> ProviderModelMetadata:
+        return ProviderModelMetadata(
+            model_id="facebook/musicgen-small",
+            estimated_size_gb=0.0,
+            minimum_ram_gb=0.0,
+            minimum_disk_gb=0.0,
+            license_name="Remote service",
         )
 
     def generate(self, request: GenerationRequest) -> None:

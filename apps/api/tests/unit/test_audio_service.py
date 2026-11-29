@@ -87,3 +87,15 @@ def test_waveform_peaks_and_metadata(audio_service, sample_wav):
     peaks = audio_service.generate_waveform_peaks(sample_wav, num_peaks=50)
     assert len(peaks) > 0
     assert all(0.0 <= p <= 1.0 for p in peaks)
+
+
+def test_resolve_safe_asset_path_rejects_prefix_collision(audio_service, tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "projects_root", tmp_path)
+    project_assets = tmp_path / "proj-1" / "assets"
+    project_assets.mkdir(parents=True)
+    outside = tmp_path / "proj-10" / "assets" / "audio.wav"
+    outside.parent.mkdir(parents=True)
+    outside.write_text("dummy")
+
+    with pytest.raises(ValueError, match="Access denied"):
+        audio_service.resolve_safe_asset_path("proj-1", str(outside))

@@ -47,7 +47,9 @@ class AudioService:
         else:
             requested = requested.resolve()
 
-        if not str(requested).startswith(str(project_assets)):
+        try:
+            requested.relative_to(project_assets)
+        except ValueError:
             raise ValueError("Access denied: path is outside project assets")
         if not requested.exists():
             raise FileNotFoundError(f"Audio asset does not exist: {requested.name}")

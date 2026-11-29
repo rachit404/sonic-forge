@@ -31,5 +31,46 @@
   - Global hotkeys: `Delete`/`Backspace` to remove selected clip, `Ctrl+D` to duplicate, `S` to split at playhead.
 - Verified: Full TypeScript typecheck (`tsc --noEmit`) and Vite production build passed cleanly.
 
+### 2026-11-28 — Steps 4 and 5 Verification and Hardening
+- Verified the existing audio import, waveform, Tone.js playback, timeline, track, and clip implementation.
+- Streamed uploaded audio to disk instead of reading the complete upload into memory.
+- Added project existence checks and resolved-boundary asset path validation.
+- Invalid, unsupported, or non-decodable audio imports now fail visibly and remove partial files.
+- Corrected left/right clip trims to update non-destructive source offsets.
+- Playback now uses project BPM and clip trim offsets.
+- Added project BPM persistence from the transport and synchronized BPM changes with playback.
+- Track create, update, and delete now resynchronize `project.json`.
+- Project deletion now removes database records, project JSON, and project assets after a 10-second undo window in the dashboard.
+- Added backend audio path-security and project/track persistence regression tests.
+- Verification: 11 backend tests passed; frontend typecheck passed; frontend production build passed.
+
+### 2026-11-29 — Step 6: AI Model Integration
+- Completed a provider registry for MusicGen Small, MAGNeT Small, and Hugging Face API providers.
+- Added model installation status, download progress, cache state, resource checks, license metadata, and retry behavior.
+- Added CPU-only local provider availability checks based on installed dependencies and cached weights.
+- Added backend model and settings endpoints for provider status, installation, model cache configuration, project storage configuration, and Hugging Face API key configuration.
+- Replaced the Settings placeholder with model/resource cards and backend settings controls.
+- Added explicit external-provider disclosure to the AI generation UI.
+- Added provider, availability, resource, registry, and remote-key tests.
+- Verification: 18 backend tests passed; frontend typecheck passed; frontend production build passed.
+
+### 2026-11-29 — Step 7: AI Music Generation
+- Added generation job history loading and provider/job payload normalization in the frontend.
+- Frontend now subscribes to generation SSE progress streams for queued and running jobs.
+- Dispatch failures now mark the persisted SQLite job failed and return an explicit queue-unavailable error.
+- Added cancel and retry API operations with terminal cancelled state and Celery revoke support.
+- Added project and provider validation before generation dispatch.
+- Completed successful generated audio clips are automatically added to the first available track.
+- Added job workflow tests for dispatch failure, cancellation, and retry.
+- Verification: 21 backend tests passed; frontend typecheck passed; frontend production build passed.
+
+### 2026-11-29 — Step 8: Advanced Production Tools
+- Added persisted project master volume and SQLite migration support.
+- Added clip fade-in/fade-out, clip volume, and basic volume-envelope data to project persistence.
+- Completed mixer master channel and selected-clip mixing controls.
+- Applied master volume, track pan/volume/mute/solo, clip volume/fades, and envelope ramps in Tone.js playback.
+- Added mixer persistence regression assertions for master volume and clip envelopes.
+- Verification: 21 backend tests passed; frontend typecheck passed; frontend production build passed.
+
 
 

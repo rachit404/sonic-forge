@@ -1,6 +1,7 @@
 """File system abstraction for project assets."""
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 
 from sonicforge.config import settings
@@ -27,3 +28,11 @@ class ProjectStorage:
 
     def project_exists(self, project_id: str) -> bool:
         return self.get_project_root(project_id).exists()
+
+    def delete_project_dir(self, project_id: str) -> None:
+        root = self.get_project_root(project_id).resolve()
+        projects_root = settings.projects_root.resolve()
+        if root == projects_root or projects_root not in root.parents:
+            raise ValueError("Invalid project storage path")
+        if root.exists():
+            shutil.rmtree(root)

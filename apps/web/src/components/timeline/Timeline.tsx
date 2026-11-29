@@ -265,7 +265,7 @@ function TrackRow({
       const res = await audioApi.upload(projectId, file)
       const data = res.data
 
-      const bpm = 120
+      const bpm = useProjectStore.getState().activeProject?.bpm ?? 120
       const durationSeconds = data.duration_seconds || 4
       const durationBeats = Math.max(1, Math.round(durationSeconds * (bpm / 60)))
 

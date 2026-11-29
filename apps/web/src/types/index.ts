@@ -2,6 +2,7 @@ export interface Project {
   id: string
   name: string
   bpm: number
+  masterVolume: number
   timeSignature: [number, number]
   createdAt: string
   updatedAt: string
@@ -29,11 +30,17 @@ export interface Clip {
   fadeIn: number
   fadeOut: number
   volume: number
+  volumeEnvelope?: VolumeEnvelopePoint[]
   peaks?: number[]
   name?: string
 }
 
-export type GenerationStatus = 'queued' | 'running' | 'done' | 'failed'
+export interface VolumeEnvelopePoint {
+  beat: number
+  value: number
+}
+
+export type GenerationStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled'
 
 export interface GenerationJob {
   id: string
@@ -63,3 +70,50 @@ export interface ProviderCapabilities {
 
 export type PlaybackState = 'stopped' | 'playing' | 'paused'
 export type PanelView = 'timeline' | 'mixer' | 'generation'
+
+export type ModelInstallStatus =
+  | 'not_installed'
+  | 'downloading'
+  | 'installed'
+  | 'failed'
+  | 'available'
+  | 'not_found'
+
+export interface ModelStatus {
+  providerId?: string
+  provider_id: string
+  status: ModelInstallStatus
+  progress: number
+  error?: string | null
+  modelId?: string | null
+  model_id: string | null
+  estimatedSizeGb: number
+  estimated_size_gb: number
+  minimumRamGb: number
+  minimum_ram_gb: number
+  minimumDiskGb: number
+  minimum_disk_gb: number
+  licenseName: string
+  license_name: string
+  cacheDir: string
+  cache_dir: string
+  cacheSizeGb: number
+  cache_size_gb: number
+  availableRamGb: number
+  available_ram_gb: number
+  availableDiskGb: number
+  available_disk_gb: number
+  canDownload: boolean
+  can_download: boolean
+}
+
+export interface GenerationSettings {
+  projectsRoot: string
+  projects_root: string
+  modelsCacheDir: string
+  models_cache_dir: string
+  huggingfaceApiKeyConfigured: boolean
+  huggingface_api_key_configured: boolean
+  remoteProvidersExternal: boolean
+  remote_providers_external: boolean
+}

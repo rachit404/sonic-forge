@@ -164,6 +164,36 @@ Frontend receives SSE → updates job card → clip auto-added to timeline
 3. All edits (trim, volume, fades) are stored in `project.json` only
 4. Export reads `project.json` + source files → renders new file into `assets/rendered/`
 
+## Audio and Project Persistence Verification
+
+- Uploaded audio is streamed to a project-local imported-assets directory; source files are never rewritten.
+- Asset reads are resolved and checked against the owning project's `assets/` directory.
+- Track and clip edits are persisted to SQLite and resynchronized to `project.json`.
+- Project deletion removes the project database record and project asset directory after the UI's undo window expires.
+
+## AI Provider Management
+
+- Local providers expose model metadata, cache location, installation state, and CPU resource requirements.
+- Model downloads run in a bounded background thread and are retryable after failure.
+- Provider availability requires compatible dependencies and installed model weights for local providers.
+- Hugging Face API keys remain in backend settings and are never returned to or stored in the frontend bundle.
+
+## AI Generation Job Flow
+
+- Generation requests create a persisted SQLite job before dispatching to Celery.
+- Queue dispatch failures mark the job failed instead of leaving it permanently queued.
+- The frontend loads job history and follows active jobs through the SSE progress stream.
+- Cancelled jobs are revoked through Celery where supported and remain terminal in SQLite.
+- Failed or cancelled jobs can be retried through the API.
+- Completed generated audio is persisted in project assets and inserted into the project timeline.
+
+## Mixing and Playback
+
+- Project master volume is persisted separately from track and clip settings.
+- Track volume, pan, mute, and solo route through Tone.js channel nodes.
+- Clip volume, fade-in, fade-out, and envelope points affect scheduled playback.
+- Mixer edits update persisted project/track data and the live audio graph.
+
 ---
 
 ## Security Model

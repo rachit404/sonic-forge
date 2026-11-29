@@ -7,7 +7,12 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from sonicforge.ai.base import GenerationRequest, MusicGenerationProvider, ProviderCapabilities
+from sonicforge.ai.base import (
+    GenerationRequest,
+    MusicGenerationProvider,
+    ProviderCapabilities,
+    ProviderModelMetadata,
+)
 from sonicforge.config import settings
 
 logger = logging.getLogger(__name__)
@@ -32,9 +37,19 @@ class MusicGenLocalProvider(MusicGenerationProvider):
         try:
             import transformers  # noqa: F401
             import torch  # noqa: F401
-            return True
         except ImportError:
             return False
+        cache_dir = settings.models_cache_dir / "musicgen-small"
+        return cache_dir.exists() and any(cache_dir.rglob("*.safetensors"))
+
+    def get_model_metadata(self) -> ProviderModelMetadata:
+        return ProviderModelMetadata(
+            model_id=MODEL_ID,
+            estimated_size_gb=1.2,
+            minimum_ram_gb=4.0,
+            minimum_disk_gb=3.0,
+            license_name="MIT",
+        )
 
     def get_capabilities(self) -> ProviderCapabilities:
         return ProviderCapabilities(

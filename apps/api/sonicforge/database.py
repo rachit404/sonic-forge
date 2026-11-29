@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from typing import AsyncGenerator
+from sqlalchemy import inspect
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase
 
@@ -29,6 +30,15 @@ async def init_db() -> None:
     """Create all tables on startup."""
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+
+        def ensure_project_columns(sync_conn) -> None:
+            columns = {column["name"] for column in inspect(sync_conn).get_columns("projects")}
+            if "master_volume" not in columns:
+                sync_conn.exec_driver_sql(
+                    "ALTER TABLE projects ADD COLUMN master_volume FLOAT DEFAULT 1.0"
+                )
+
+        await conn.run_sync(ensure_project_columns)
 
 
 async def get_session() -> AsyncGenerator[AsyncSession, None]:

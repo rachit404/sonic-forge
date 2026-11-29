@@ -26,6 +26,21 @@ def generate_music_task(
     logger.info(f"[Task] generate_music_task started — job_id={job_id}")
     asyncio.run(_update_job_status(job_id, "running", 0.0))
 
+    async def get_status():
+        from sonicforge.database import async_session_maker
+        from sonicforge.models.generation_job import GenerationJobModel
+        from sqlalchemy import select
+        async with async_session_maker() as session:
+            result = await session.execute(
+                select(GenerationJobModel).where(GenerationJobModel.id == job_id)
+            )
+            job = result.scalar_one_or_none()
+            return job.status if job else "cancelled"
+
+    if asyncio.run(get_status()) == "cancelled":
+        logger.info("Skipping cancelled job %s", job_id)
+        return {"status": "cancelled", "output_path": None}
+
     try:
         provider = ProviderRegistry.get(provider_id)
         if provider is None:

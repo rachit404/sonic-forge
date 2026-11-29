@@ -18,6 +18,7 @@ class AudioEngine {
   private trackNodes: Map<string, TrackNode> = new Map()
   private players: Map<string, Tone.Player> = new Map()
   private scheduledEvents: number[] = []
+  private masterGain: Tone.Volume | null = null
   private animFrameId: number | null = null
 
   /**
@@ -36,6 +37,13 @@ class AudioEngine {
     this.currentProject = project
     Tone.getTransport().bpm.value = project.bpm
 
+    if (!this.masterGain) {
+      this.masterGain = new Tone.Volume(Tone.gainToDb(project.masterVolume ?? 1))
+      this.masterGain.toDestination()
+    } else {
+      this.masterGain.volume.value = Tone.gainToDb(project.masterVolume ?? 1)
+    }
+
     // Clean up old players and track nodes
     this.clearScheduledEvents()
     this.players.forEach((p) => p.dispose())
@@ -53,7 +61,7 @@ class AudioEngine {
 
         gain.connect(panner)
         panner.connect(solo)
-        solo.toDestination()
+        solo.connect(this.masterGain ?? Tone.getDestination())
 
         node = { gain, panner, solo }
         this.trackNodes.set(track.id, node)
@@ -76,6 +84,8 @@ class AudioEngine {
             loop: false,
             volume: Tone.gainToDb(clip.volume ?? 1.0),
           }).connect(node.gain)
+          player.fadeIn = clip.fadeIn ?? 0
+          player.fadeOut = clip.fadeOut ?? 0
 
           this.players.set(clip.id, player)
         } catch (e) {
@@ -104,7 +114,10 @@ class AudioEngine {
 
         const startTime = clip.startBeat * secondsPerBeat
         const offset = clip.trimStart || 0
-        const duration = clip.durationBeats * secondsPerBeat
+        const duration = Math.max(
+          0,
+          clip.durationBeats * secondsPerBeat - (clip.trimEnd || 0),
+        )
 
         const eventId = Tone.getTransport().schedule((time) => {
           if (player.loaded) {
@@ -113,6 +126,15 @@ class AudioEngine {
         }, startTime)
 
         this.scheduledEvents.push(eventId)
+        clip.volumeEnvelope?.forEach((point) => {
+          const envelopeEventId = Tone.getTransport().schedule(() => {
+            player.volume.rampTo(
+              Tone.gainToDb(Math.max(0, point.value * (clip.volume ?? 1))),
+              0.05,
+            )
+          }, startTime + point.beat * secondsPerBeat)
+          this.scheduledEvents.push(envelopeEventId)
+        })
       })
     })
   }
@@ -155,6 +177,15 @@ class AudioEngine {
     usePlaybackStore.getState().setCurrentTime(seconds)
   }
 
+  updateBpm(bpm: number): void {
+    if (bpm < 20 || bpm > 300) return
+    Tone.getTransport().bpm.value = bpm
+    if (this.currentProject) {
+      this.currentProject = { ...this.currentProject, bpm }
+      this.scheduleClips()
+    }
+  }
+
   /**
    * Update real-time track volume and pan without reloading.
    */
@@ -164,6 +195,12 @@ class AudioEngine {
     node.panner.pan.rampTo(track.pan, 0.05)
     node.gain.volume.rampTo(Tone.gainToDb(track.muted ? 0 : track.volume), 0.05)
     node.solo.solo = track.solo
+  }
+
+  updateMasterVolume(volume: number): void {
+    if (!this.masterGain) return
+    const safeVolume = Math.max(0, Math.min(1.5, volume))
+    this.masterGain.volume.rampTo(Tone.gainToDb(safeVolume), 0.05)
   }
 
   /**
@@ -201,6 +238,8 @@ class AudioEngine {
       n.solo.dispose()
     })
     this.trackNodes.clear()
+    this.masterGain?.dispose()
+    this.masterGain = null
   }
 }
 

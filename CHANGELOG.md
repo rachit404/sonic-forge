@@ -17,6 +17,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `scripts/setup.ps1` and `scripts/dev.ps1`
 - `pnpm-workspace.yaml` monorepo config
 - `.gitignore` and `.env.example`
+- Verified audio import, source-path protection, timeline trimming, project BPM persistence, and project JSON synchronization
+- Added 10-second undo for permanent project deletion
+
+### Fixed
+- Prevented asset path traversal through prefix-collision paths
+- Rejected invalid or non-decodable uploaded audio
+- Corrected left/right clip trim source offsets
+- Synchronized project BPM changes with playback and persisted project settings
+
+### Added
+- AI provider and model registry for local MusicGen/MAGNeT and Hugging Face API providers
+- Model installation progress, resource checks, cache management, and retryable download failures
+- Backend settings API and functional provider/model settings interface
+- Explicit external-provider disclosure for remote generation
+- Generation job history, SSE progress subscriptions, cancel/retry controls, and automatic timeline insertion
+- Per-track mixing, master volume, clip fades, clip volume, and basic volume envelopes
+
+### Fixed
+- Queue dispatch failures no longer leave generation jobs permanently queued
 
 ---
 

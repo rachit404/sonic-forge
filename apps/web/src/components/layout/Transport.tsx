@@ -1,9 +1,12 @@
 import { Play, Pause, Square, SkipBack } from 'lucide-react'
 import { usePlaybackStore } from '@/stores/playbackStore'
+import { useProjectStore } from '@/stores/projectStore'
 import { audioEngine } from '@/services/audioEngine'
+import { projectsApi } from '@/services/api'
 
 export function Transport() {
   const { state, currentBeat, bpm, setBpm } = usePlaybackStore()
+  const { activeProject, setActiveProject } = useProjectStore()
 
   const handlePlayPause = async () => {
     if (state === 'playing') {
@@ -69,7 +72,16 @@ export function Transport() {
           value={bpm}
           onChange={(e) => {
             const val = parseInt(e.target.value) || 120
-            setBpm(val)
+            const nextBpm = Math.max(20, Math.min(300, val))
+            setBpm(nextBpm)
+            audioEngine.updateBpm(nextBpm)
+            if (activeProject) {
+              const updatedProject = { ...activeProject, bpm: nextBpm }
+              setActiveProject(updatedProject)
+              projectsApi.update(activeProject.id, { bpm: nextBpm }).catch((err) => {
+                useProjectStore.getState().setError(String(err))
+              })
+            }
           }}
           className="w-16 bg-surface border border-white/10 rounded px-2 py-0.5 text-white font-mono text-sm focus:outline-none focus:border-accent"
         />

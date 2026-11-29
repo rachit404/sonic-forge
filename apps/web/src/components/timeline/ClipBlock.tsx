@@ -97,7 +97,12 @@ export function ClipBlock({
       const deltaBeats = pxToBeat(deltaPx, zoom)
       const rawDuration = trimStartRef.current.originalDuration + deltaBeats
       const finalDuration = Math.max(0.25, snapBeat(rawDuration, snap))
-      updateClip(trackId, clip.id, { durationBeats: finalDuration })
+      const durationDelta = finalDuration - trimStartRef.current.originalDuration
+      const secondsPerBeat = 60 / (useProjectStore.getState().activeProject?.bpm ?? 120)
+      updateClip(trackId, clip.id, {
+        durationBeats: finalDuration,
+        trimEnd: Math.max(0, (clip.trimEnd || 0) - durationDelta * secondsPerBeat),
+      })
     }
 
     const onPointerUp = () => {
@@ -127,10 +132,13 @@ export function ClipBlock({
 
       const diff = finalStartBeat - trimStartRef.current.originalStartBeat
       const newDuration = Math.max(0.25, trimStartRef.current.originalDuration - diff)
+      const secondsPerBeat = 60 / (useProjectStore.getState().activeProject?.bpm ?? 120)
+      const trimStartDelta = diff * secondsPerBeat
 
       updateClip(trackId, clip.id, {
         startBeat: finalStartBeat,
         durationBeats: newDuration,
+        trimStart: Math.max(0, trimStartRef.current.originalTrimStart + trimStartDelta),
       })
     }
 

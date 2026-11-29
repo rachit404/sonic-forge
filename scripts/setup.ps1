@@ -95,7 +95,7 @@ Set-Location ../..
 Write-Host ""
 Write-Host "Installing backend dependencies..." -ForegroundColor Cyan
 Set-Location apps/api
-uv sync
+uv sync --extra ai --extra dev
 Set-Location ../..
 
 # ── Copy .env if not present ─────────────────────────────────
