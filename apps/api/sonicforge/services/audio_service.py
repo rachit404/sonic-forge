@@ -186,5 +186,17 @@ class AudioService:
         return dest_path
 
     def get_mime_type(self, file_path: Path) -> str:
+        mime_types = {
+            ".wav": "audio/wav",
+            ".mp3": "audio/mpeg",
+            ".ogg": "audio/ogg",
+            ".flac": "audio/flac",
+            ".aif": "audio/aiff",
+            ".aiff": "audio/aiff",
+            ".m4a": "audio/mp4",
+        }
+        extension = file_path.suffix.lower()
+        if extension in mime_types:
+            return mime_types[extension]
         mime, _ = mimetypes.guess_type(str(file_path))
         return mime or "audio/wav"

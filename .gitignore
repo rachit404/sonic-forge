@@ -52,6 +52,8 @@ celery*.log
 *.gguf
 *.onnx
 models/
+!apps/api/sonicforge/models/
+!apps/api/sonicforge/models/*.py
 
 # ── Audio assets (user-generated, not part of source) ─────────
 apps/api/sonicforge/projects/

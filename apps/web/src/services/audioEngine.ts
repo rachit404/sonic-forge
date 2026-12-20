@@ -49,7 +49,7 @@ class AudioEngine {
     this.players.forEach((p) => p.dispose())
     this.players.clear()
 
-    const apiBase = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000'
+    const apiBase = import.meta.env.VITE_API_BASE_URL ?? ''
 
     // Create channel strip per track (Volume -> Panner -> Solo -> Destination)
     project.tracks.forEach((track) => {

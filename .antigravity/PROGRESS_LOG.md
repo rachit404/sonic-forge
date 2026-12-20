@@ -82,5 +82,11 @@
 - Added mixer persistence regression assertions for master volume and clip envelopes.
 - Verification: 21 backend tests passed; frontend typecheck passed; frontend production build passed.
 
-
-
+### 2026-12-20 — Project Dashboard UX Foundation
+- Added project search and sort by modified date or name.
+- Added create-project dialog with validated name and BPM, plus project rename through the existing API.
+- Added project metadata and actual track-color indicators without presenting fabricated audio waveforms.
+- Added clearer empty and API-unavailable states.
+- Restored the missing SQLAlchemy project, track, and generation-job models and package exports so API routes, services, workers, and `Base.metadata` can import/register them; added a narrow `.gitignore` exception so these source files are tracked while model caches remain ignored.
+- Verification: frontend TypeScript check and Vite production build passed. Browser verified the project dialog and native rejection of BPM above 300. The full backend suite passes 35/35 under Python 3.13 after adding `audioop-lts`. ESLint remains blocked by the repository's missing ESLint 9 flat config. Vite reports the existing large-bundle warning.
+- Fixed the Vercel preview host rejection by allowing only `sb-60rlqqf9olmz.vercel.run` in Vite; the exact Host header now returns HTTP 200 and the dashboard renders in browser verification.
