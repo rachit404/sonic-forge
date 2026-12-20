@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from sonicforge.config import settings
 from sonicforge.database import init_db
-from sonicforge.api import projects, tracks, audio, generation, export_routes
+from sonicforge.api import projects, tracks, audio, generation, export_routes, profile
 
 logging.basicConfig(
     level=getattr(logging, settings.log_level.upper(), logging.INFO),
@@ -51,6 +51,7 @@ app.include_router(tracks.router, prefix="/api/projects", tags=["tracks"])
 app.include_router(audio.router, prefix="/api/projects", tags=["audio"])
 app.include_router(generation.router, prefix="/api/generation", tags=["generation"])
 app.include_router(export_routes.router, prefix="/api/projects", tags=["export"])
+app.include_router(profile.router, prefix="/api/profile", tags=["profile"])
 
 
 @app.get("/api/health", tags=["system"])
